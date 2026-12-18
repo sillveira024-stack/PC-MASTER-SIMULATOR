@@ -12,25 +12,27 @@ permissions:
 
 jobs:
   validate-and-build:
-    name: Extract uploaded ZIP, validate and export APK
+    name: Extract ZIP, validate and export APK
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     env:
       GODOT_VERSION: 4.3
       GODOT_TEMPLATES_VERSION: 4.3.stable
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download project ZIP attached to GitHub Release
+      - name: Download ZIP attached to GitHub Release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           gh release download "${GITHUB_REF_NAME}" --pattern '*.zip' --dir .
           test -n "$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
 
-            - name: Extract uploaded ZIP (full project or assets pack)
+      - name: Extract uploaded ZIP (full project or assets pack)
         shell: bash
         run: |
           set -euo pipefail
@@ -51,14 +53,14 @@ jobs:
               cp -a /tmp/project-upload/. ./
               echo "Pacote de modelos, texturas e áudios integrado."
             else
-              echo "::error::ZIP inválido: não contém projeto Godot nem pasta assets."
+              echo "::error::ZIP inválido: não contém project.godot nem pasta assets."
               exit 1
             fi
           else
             echo "Nenhum ZIP anexado; usando o projeto do repositório."
           fi
 
-          test -f project.godot
+          test -f project.godot || { echo "::error::project.godot não encontrado na raiz."; exit 1; }
 
       - name: Install system tools
         run: |
@@ -73,8 +75,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
 
       - name: Install Android SDK components
         run: |
@@ -94,50 +94,40 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
-      - name: Download Godot 4.3 and matching export templates
+      - name: Download Godot 4.3 and export templates
         run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O /tmp/godot.zip
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/godot-bin
-          sudo install -m 0755 /tmp/godot-bin/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/templates.tpz
+          sudo install -m 0755 "/tmp/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O /tmp/templates.tpz
           mkdir -p "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATES_VERSION"
           unzip -q /tmp/templates.tpz -d /tmp/godot-templates
           cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATES_VERSION/"
           godot --version
+
+      - name: Check Android export preset
+        run: |
+          set -euo pipefail
+          test -f export_presets.cfg || { echo "::error::Falta export_presets.cfg no projeto."; exit 1; }
+          grep -q 'name="Android"' export_presets.cfg || { echo "::error::Crie um preset chamado Android no Godot."; exit 1; }
 
       - name: Import and validate Godot project
         run: |
           godot --headless --editor --path . --import
           godot --headless --editor --path . --quit
 
-      - name: Export Android ARM64 debug APK
+      - name: Export Android APK
         run: |
+          set -euo pipefail
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/PC-MASTER-SIMULATOR.apk
           test -s build/PC-MASTER-SIMULATOR.apk
           ls -lh build/PC-MASTER-SIMULATOR.apk
 
-      - name: Package source ZIP
-        if: success()
-        run: |
-          mkdir -p artifacts
-          zip -r artifacts/PC-MASTER-SIMULATOR-Godot-Source.zip project.godot export_presets.cfg scenes scripts assets README.md BUILD_STATUS.md -x '*/.godot/*'
-          ls -lh artifacts/PC-MASTER-SIMULATOR-Godot-Source.zip
-
       - name: Upload Android APK
-        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: PC-MASTER-SIMULATOR-Android-APK
           path: build/PC-MASTER-SIMULATOR.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload Godot source ZIP
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: PC-MASTER-SIMULATOR-Godot-Source
-          path: artifacts/PC-MASTER-SIMULATOR-Godot-Source.zip
           if-no-files-found: error
           retention-days: 14
