@@ -1,71 +1,97 @@
-name: Unity Android APK
+name: Godot Android APK
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'UnityProject/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - 'scenes/**'
+      - 'scripts/**'
+      - 'assets/**'
       - '.github/workflows/android-apk.yml'
-      - 'README.md'
 
 permissions:
   contents: read
 
-env:
-  UNITY_VERSION: 6000.3.0f1
-
 jobs:
-  source-zip:
-    name: Package Unity project source
+  validate-and-build:
+    name: Validate Godot project and export Android APK
     runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      GODOT_VERSION: 4.3
+      GODOT_TEMPLATES_VERSION: 4.3.stable
     steps:
-      - uses: actions/checkout@v4
-      - name: Create source ZIP
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system tools and Java 17
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget unzip zip
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components required by Godot 4.3
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> "$GITHUB_ENV"
+
+      - name: Download Godot 4.3 and matching export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          sudo install -m 0755 /tmp/godot-bin/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATES_VERSION"
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATES_VERSION/"
+          godot --version
+
+      - name: Import project and validate scripts
+        run: |
+          godot --headless --editor --path . --import
+          godot --headless --editor --path . --quit
+
+      - name: Export Android ARM64 debug APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/PC-MASTER-SIMULATOR.apk
+          test -s build/PC-MASTER-SIMULATOR.apk
+          ls -lh build/PC-MASTER-SIMULATOR.apk
+
+      - name: Package Godot source ZIP
+        if: success()
         run: |
           mkdir -p artifacts
-          zip -r artifacts/PC-MASTER-SIMULATOR-Unity-Source.zip UnityProject README.md -x '*/Library/*' '*/Temp/*' '*/Obj/*' '*/Logs/*'
-          ls -lh artifacts/PC-MASTER-SIMULATOR-Unity-Source.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PC-MASTER-SIMULATOR-Unity-Source
-          path: artifacts/PC-MASTER-SIMULATOR-Unity-Source.zip
-          retention-days: 14
+          zip -r artifacts/PC-MASTER-SIMULATOR-Godot-Source.zip project.godot export_presets.cfg scenes scripts assets README.md BUILD_STATUS.md -x '*/.godot/*'
+          ls -lh artifacts/PC-MASTER-SIMULATOR-Godot-Source.zip
 
-  android-apk:
-    name: Build Unity Android APK
-    runs-on: ubuntu-24.04
-    if: ${{ vars.UNITY_BUILD_ENABLED == 'true' }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify Unity license secret
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-        run: |
-          if [ -z "$UNITY_LICENSE" ]; then
-            echo "::error::Missing UNITY_LICENSE secret. Add the Unity Personal license file content in Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-      - name: Build Android APK with Unity
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_BUILD_PATH: build/Android/PC-MASTER-SIMULATOR.apk
-        with:
-          projectPath: UnityProject
-          unityVersion: ${{ env.UNITY_VERSION }}
-          targetPlatform: Android
-          buildsPath: build
-          buildName: PC-MASTER-SIMULATOR
-          buildMethod: BuildScript.BuildAndroid
-          androidAppBundle: false
-      - name: Verify APK output
-        run: |
-          test -s build/Android/PC-MASTER-SIMULATOR.apk
-          ls -lh build/Android/PC-MASTER-SIMULATOR.apk
-      - uses: actions/upload-artifact@v4
+      - name: Upload Android APK
+        if: success()
+        uses: actions/upload-artifact@v4
         with:
           name: PC-MASTER-SIMULATOR-Android-APK
-          path: build/Android/PC-MASTER-SIMULATOR.apk
+          path: build/PC-MASTER-SIMULATOR.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Godot source ZIP
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PC-MASTER-SIMULATOR-Godot-Source
+          path: artifacts/PC-MASTER-SIMULATOR-Godot-Source.zip
           if-no-files-found: error
           retention-days: 14
