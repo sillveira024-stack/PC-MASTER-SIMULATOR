@@ -101,12 +101,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.android"
-          keytool -genkeypair -v \\
-            -keystore "$HOME/.android/debug.keystore" \\
-            -storepass android \\
-            -alias androiddebugkey \\
-            -keypass android \\
-            -dname "CN=Android Debug,O=Android,C=US" \\
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
             -keyalg RSA -keysize 2048 -validity 10000
           python3 - <<'PY'
           from pathlib import Path
@@ -116,12 +116,12 @@ jobs:
           if marker not in s:
               raise SystemExit("Seção de opções Android não encontrada.")
           opts = (
-              'keystore/debug="' + str(Path.home() / ".android/debug.keystore") + '"\\n'
-              'keystore/debug_user="androiddebugkey"\\n'
-              'keystore/debug_password="android"\\n'
+              'keystore/debug="' + str(Path.home() / ".android/debug.keystore") + '"\n'
+              'keystore/debug_user="androiddebugkey"\n'
+              'keystore/debug_password="android"\n'
           )
           if "keystore/debug=" not in s:
-              s = s.replace(marker, marker + "\\n" + opts.rstrip(), 1)
+              s = s.replace(marker, marker + "\n" + opts.rstrip(), 1)
           p.write_text(s)
           PY
 
