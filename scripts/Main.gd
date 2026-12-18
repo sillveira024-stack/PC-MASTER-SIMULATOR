@@ -5,6 +5,7 @@ const PlayerController = preload("res://scripts/PlayerController.gd")
 const CustomerScript = preload("res://scripts/CustomerNPC.gd")
 const AssemblyScript = preload("res://scripts/ComputerAssembly.gd")
 const ProgressScript = preload("res://scripts/GameProgress.gd")
+const StaffScript = preload("res://scripts/StaffNPC.gd")
 
 var ui: CanvasLayer
 var player: CharacterBody3D
@@ -108,7 +109,7 @@ func _start_game() -> void:
     add_child(world)
     for part_node in get_tree().get_nodes_in_group("computer_parts"):
         if part_node.has_signal("part_toggled"):
-            part_node.part_toggled.connect(_on_part_toggled)
+            part_node.connect("part_toggled", Callable(self, "_on_part_toggled"))
     player = PlayerController.new()
     player.position = Vector3(0, 0.05, 6.2)
     add_child(player)
@@ -272,11 +273,23 @@ func _research() -> void:
     _refresh_status()
 
 func _hire() -> void:
-    _set_message(progress.hire_employee())
+    var before := int(progress.data.employees)
+    var result := progress.hire_employee()
+    if int(progress.data.employees) > before:
+        var worker: StaffNPC = StaffScript.new()
+        worker.employee_name = "Técnico %d" % int(progress.data.employees)
+        worker.position = Vector3(-6.2 + float(before) * 1.2, 0.0, 2.4)
+        worker.home_position = worker.position
+        world.add_child(worker)
+    _set_message(result)
     _refresh_status()
 
 func _expand() -> void:
-    _set_message(progress.expand_shop())
+    var before := int(progress.data.stations)
+    var result := progress.expand_shop()
+    if int(progress.data.stations) > before:
+        world.call("add_workbench", before)
+    _set_message(result)
     _refresh_status()
 
 func _refresh_status() -> void:
