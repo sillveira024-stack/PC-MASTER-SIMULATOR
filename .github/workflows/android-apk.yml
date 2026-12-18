@@ -1,121 +1,57 @@
-name: Android APK
+name: Unity Android APK
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - 'UnityProject/**'
+      - '.github/workflows/android-apk.yml'
+      - 'README.md'
 
 permissions:
   contents: read
 
+env:
+  UNITY_VERSION: 6000.3.0f1
+
 jobs:
-  export-android:
-    name: Export Godot Android APK
+  source-zip:
+    name: Package Unity project source
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - name: Create source ZIP
+        run: |
+          mkdir -p artifacts
+          zip -r artifacts/PC-MASTER-SIMULATOR-Unity-Source.zip UnityProject README.md -x '*/Library/*' '*/Temp/*' '*/Obj/*' '*/Logs/*'
+          ls -lh artifacts/PC-MASTER-SIMULATOR-Unity-Source.zip
+      - uses: actions/upload-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install Android command-line SDK
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip wget
-          export ANDROID_HOME="$HOME/android-sdk"
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O android-tools.zip
-          mkdir -p android-tools
-          unzip -q android-tools.zip -d android-tools
-          mv android-tools/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "platforms;android-35" "build-tools;35.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
-
-      - name: Download Godot 4.3
-        run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
-          unzip -q godot.zip
-          chmod +x Godot_v4.3-stable_linux.x86_64
-          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
-
-      - name: Install matching Android export templates
-        run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
-          unzip -q templates.tpz
-          cp -r templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
-
-      - name: Configure Godot Android paths and debug key
-        run: |
-          mkdir -p "$HOME/.config/godot" "$HOME/.local/share/godot/keystores"
-          keytool -genkeypair -v -keystore "$HOME/.local/share/godot/keystores/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-          test -s "$HOME/.local/share/godot/keystores/debug.keystore"
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
-          [gd_resource type="EditorSettings" format=3]
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          EOF
-          echo "Godot Android SDK: $ANDROID_HOME"
-          echo "Godot Java SDK: $JAVA_HOME"
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.local/share/godot/keystores/debug.keystore" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
-          echo "Debug keystore verified and exported through Godot-supported environment variables."
-          
-      - name: Import project assets and validate Android setup
-        run: |
-          godot --headless --editor --path . --quit --verbose 2>&1 | tee godot-import.log
-          grep -Ei "android|export|error|warning|sdk|ndk|keystore" godot-import.log | tail -100 || true
-
-      - name: Verify Android SDK and ADB
-        run: |
-          adb version
-          adb start-server
-          adb devices
-          test -d "$ANDROID_HOME/build-tools/34.0.0"
-          test -d "$ANDROID_HOME/build-tools/35.0.0"
-          test -d "$ANDROID_HOME/platforms/android-34"
-          test -d "$ANDROID_HOME/platforms/android-35"
-          test -d "$ANDROID_HOME/ndk/23.2.8568313"
-          test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
-
-      - name: Export debug APK
-        run: |
-          mkdir -p build
-          if ! godot --headless --verbose --path . --export-debug "Android" build/PC-MASTER-SIMULATOR-debug.apk 2>&1 | tee godot-export.log; then
-            echo "---- Godot export diagnostics ----"
-            cat godot-export.log
-            exit 1
-          fi
-          test -s build/PC-MASTER-SIMULATOR-debug.apk
-          ls -lh build/PC-MASTER-SIMULATOR-debug.apk
-
-      - name: Package Godot source ZIP
-        run: |
-          sudo apt-get update && sudo apt-get install -y zip
-          zip -r build/PC-MASTER-SIMULATOR-source.zip . -x ".git/*" ".godot/*" "build/*" ".github/*"
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: PC-MASTER-SIMULATOR-Android-APK
-          path: build/PC-MASTER-SIMULATOR-debug.apk
-          if-no-files-found: error
+          name: PC-MASTER-SIMULATOR-Unity-Source
+          path: artifacts/PC-MASTER-SIMULATOR-Unity-Source.zip
           retention-days: 14
 
-      - name: Upload source ZIP
-        uses: actions/upload-artifact@v4
+  android-apk:
+    name: Build Unity Android APK
+    runs-on: ubuntu-24.04
+    if: ${{ vars.UNITY_BUILD_ENABLED == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Android APK with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         with:
-          name: PC-MASTER-SIMULATOR-Godot-Source-ZIP
-          path: build/PC-MASTER-SIMULATOR-source.zip
+          projectPath: UnityProject
+          unityVersion: ${{ env.UNITY_VERSION }}
+          targetPlatform: Android
+          buildsPath: build
+          buildName: PC-MASTER-SIMULATOR
+          androidAppBundle: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PC-MASTER-SIMULATOR-Android-APK
+          path: build/Android/PC-MASTER-SIMULATOR.apk
           if-no-files-found: error
           retention-days: 14
