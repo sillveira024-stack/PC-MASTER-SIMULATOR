@@ -1,3 +1,6 @@
-# Android build
+# Build status
 
-The GitHub Actions workflow is configured to export a debug APK. See Actions → Android APK for the latest run and APK artifact.
+Engine active: Godot 4.3.
+Android export: GitHub Actions workflow "Godot Android APK".
+No Unity license or Unity secrets are required.
+APK status: pending the first successful Godot Android workflow run.
