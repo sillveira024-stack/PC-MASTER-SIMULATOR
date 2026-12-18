@@ -1,25 +1,22 @@
-# PC MASTER SIMULATOR
-**TOMÁS ESTÚDIO — CONSERTE • MONTE • EVOLUA**
+# PC MASTER SIMULATOR — Unity Edition
+**TOMÁS ESTÚDIO • CONSERTE • MONTE • EVOLUA**
 
-Projeto original para Android em Godot 4, com visual 3D otimizado para dispositivos móveis.
+Este repositório está migrando de Godot para **Unity 6.3 LTS (6000.3.0f1)**. O projeto Unity fica em `UnityProject/`; os arquivos antigos de Godot permanecem temporariamente no histórico do repositório para não perder a implementação anterior.
 
-## Estado atual
-Esta primeira entrega estabelece a estrutura executável: menu inicial, ambiente 3D de assistência técnica, movimentação em primeira pessoa, interação básica, painel de serviço e salvamento local. Sistemas avançados (NPCs completos, catálogo extenso, campanhas 2025–2080 e expansão) serão adicionados em etapas testáveis.
+## Sistemas na nova base Unity
+- Loja 3D procedural em primeira pessoa, com movimento por teclado e controles de toque.
+- Clientes que caminham até o balcão e aguardam atendimento.
+- Técnicos contratáveis, peças 3D separadas e interativas na bancada.
+- Remoção/reinstalação, diagnóstico e compatibilidade CPU/placa-mãe.
+- Catálogo de peças, saldo, pagamentos, reputação, experiência e salvamento local.
+- Pesquisa tecnológica em ciclos de cinco anos, de 2025 até 2080.
+- Expansão da assistência com novas bancadas.
 
-## Abrir no Godot
-1. Instale Godot 4.3 ou superior.
-2. Importe a pasta como projeto existente selecionando `project.godot`.
-3. Execute a cena principal.
+## Abrir no Unity
+Abra a pasta `UnityProject` no Unity Hub usando a versão indicada em `ProjectSettings/ProjectVersion.txt`. A cena inicial é criada automaticamente pelo Editor; também pode executar **PC Master > Generate Main Scene** e pressionar Play.
 
-## APK Android via GitHub Actions
-Acesse **Actions → Android APK → Run workflow**. O artefato APK será anexado à execução quando a exportação terminar com sucesso.
+## APK via GitHub Actions
+O workflow empacota o projeto-fonte ZIP. Para habilitar a compilação Android, configure a secret `UNITY_LICENSE` com a licença do Unity e a variável `UNITY_BUILD_ENABLED=true`. Sem a licença Unity, o workflow entrega o ZIP-fonte e não finge que gerou APK.
 
-## Otimização inicial
-- Renderer Compatibility (OpenGL), adequado a uma gama maior de celulares.
-- Geometria procedural simples para a primeira loja.
-- Sombras desativadas inicialmente; iluminação baked/ambiental.
-- Resolução 3D e qualidade ajustáveis.
-- Sem dependência de serviços online durante o jogo.
-
-## Requisitos de conteúdo
-O tamanho final depende dos modelos, texturas, áudio e demais recursos reais adicionados. Não há preenchimento artificial para atingir 50 MB.
+## Conteúdo e tamanho
+A base procedural usa geometria e materiais gerados em tempo de execução. O APK não é artificialmente inflado. Para chegar a 50–100 MB com conteúdo real, ainda precisam ser adicionados modelos humanos rigados, modelos detalhados de hardware, texturas e gravações de áudio licenciadas; esses arquivos não estão presentes na pasta de assets atual.
