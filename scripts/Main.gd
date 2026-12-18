@@ -106,6 +106,9 @@ func _start_game() -> void:
     world = ShopWorld.new()
     world.name = "ShopWorld"
     add_child(world)
+    for part_node in get_tree().get_nodes_in_group("computer_parts"):
+        if part_node.has_signal("part_toggled"):
+            part_node.part_toggled.connect(_on_part_toggled)
     player = PlayerController.new()
     player.position = Vector3(0, 0.05, 6.2)
     add_child(player)
@@ -230,6 +233,13 @@ func _interact() -> void:
         _play_tone(520.0, 0.08)
     else:
         _set_message("Aproxime-se do cliente ou de uma peça na bancada.")
+
+func _on_part_toggled(part_id: String, installed_now: bool, part_name: String, socket: String, price_value: int) -> void:
+    if installed_now:
+        var result := assembly.install_part(part_id, {"name": part_name, "socket": socket, "price": price_value})
+        _set_message(result)
+    else:
+        _set_message(assembly.remove_part(part_id))
 
 func _run_test() -> void:
     var result := assembly.run_diagnostics()
