@@ -39,7 +39,12 @@ func _ready() -> void:
 
 func toggle_install() -> String:
     installed = not installed
-    visible = installed
-    monitoring = installed
+    visible = true
+    monitoring = true
+    if is_instance_valid(_mesh):
+        var visual_material := _mesh.material_override as StandardMaterial3D
+        visual_material.albedo_color = Color("#00cfff") if installed else Color("#555b70")
+    if is_instance_valid(_label):
+        _label.text = display_name if installed else display_name + " [REMOVIDO]"
     part_toggled.emit(part_id, installed, display_name, compatible_socket, price)
     return (display_name + " removida.") if not installed else (display_name + " instalada.")
