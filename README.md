@@ -20,3 +20,5 @@ O workflow empacota o projeto-fonte ZIP. Para habilitar a compilação Android, 
 
 ## Conteúdo e tamanho
 A base procedural usa geometria e materiais gerados em tempo de execução. O APK não é artificialmente inflado. Para chegar a 50–100 MB com conteúdo real, ainda precisam ser adicionados modelos humanos rigados, modelos detalhados de hardware, texturas e gravações de áudio licenciadas; esses arquivos não estão presentes na pasta de assets atual.
+
+Os arquivos originais de identidade visual `game_icon.svg` e `studio_mark.svg` também são preservados em `UnityProject/Assets/Branding/`.
