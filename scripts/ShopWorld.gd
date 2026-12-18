@@ -121,3 +121,11 @@ func _make_pc(pos: Vector3, index: int) -> void:
     _box(self, "Monitor", pos + Vector3(0, 1.55, -.55), Vector3(1.15, .72, .08), materials.black)
     _box(self, "Tela monitor", pos + Vector3(0, 1.56, -.495), Vector3(1.02, .59, .018), materials.screen)
     _box(self, "Base monitor", pos + Vector3(0, 1.05, -.55), Vector3(.12, .18, .12), materials.white)
+
+func add_workbench(index: int) -> void:
+    var side := -1.0 if index % 2 == 0 else 1.0
+    var x := side * (6.0 + float(index / 2) * 1.4)
+    var z := 1.0 - float(index / 2) * 2.0
+    _box(self, "Bancada expansão %d" % index, Vector3(x, .65, z), Vector3(2.8, 1.3, 1.25), materials.wood)
+    _box(self, "Tapete bancada extra", Vector3(x, 1.32, z), Vector3(2.65, .05, 1.1), materials.black)
+    _make_pc(Vector3(x, 1.38, z - .25), index + 10)
