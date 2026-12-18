@@ -72,10 +72,23 @@ jobs:
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/PC-MASTER-SIMULATOR-debug.apk
 
+      - name: Package Godot source ZIP
+        run: |
+          sudo apt-get update && sudo apt-get install -y zip
+          zip -r build/PC-MASTER-SIMULATOR-source.zip . -x ".git/*" ".godot/*" "build/*" ".github/*"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PC-MASTER-SIMULATOR-Android-APK
           path: build/PC-MASTER-SIMULATOR-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: PC-MASTER-SIMULATOR-Godot-Source-ZIP
+          path: build/PC-MASTER-SIMULATOR-source.zip
           if-no-files-found: error
           retention-days: 14
