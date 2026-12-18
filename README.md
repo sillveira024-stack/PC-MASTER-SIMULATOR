@@ -1,37 +1,29 @@
-# PC MASTER SIMULATOR — Unity Edition
+# PC MASTER SIMULATOR
 **TOMÁS ESTÚDIO • CONSERTE • MONTE • EVOLUA**
 
-Este repositório está migrando de Godot para **Unity 6.3 LTS (6000.3.0f1)**. O projeto Unity fica em `UnityProject/`; os arquivos antigos de Godot permanecem temporariamente no histórico do repositório para não perder a implementação anterior.
+Projeto ativo: **Godot 4.3**, com renderizador **GL Compatibility** para priorizar compatibilidade com Android.
 
-## Sistemas na nova base Unity
-- Loja 3D procedural em primeira pessoa, com movimento por teclado e controles de toque.
-- Clientes que caminham até o balcão e aguardam atendimento.
-- Técnicos contratáveis, peças 3D separadas e interativas na bancada.
-- Remoção/reinstalação, diagnóstico e compatibilidade CPU/placa-mãe.
-- Catálogo de peças, saldo, pagamentos, reputação, experiência e salvamento local.
-- Pesquisa tecnológica em ciclos de cinco anos, de 2025 até 2080.
-- Expansão da assistência com novas bancadas.
+## Sistemas implementados na base atual
+- Loja 3D construída proceduralmente, com balcão, estoque, bancadas, sala de testes e espera.
+- NPCs clientes com modelos humanoides montados por malhas 3D, caminhada, espera e atendimento.
+- Funcionários contratáveis com movimento e animação procedural de trabalho/espera.
+- Peças 3D independentes e interativas: CPU, placa-mãe, RAM, GPU, SSD e fonte.
+- Remoção, reinstalação e verificação de compatibilidade CPU/placa-mãe.
+- Catálogo, compras, dinheiro, reputação, experiência, pesquisa tecnológica de 2025 a 2080, contratação e expansão.
+- Controles de toque, movimentação em primeira pessoa e salvamento local.
+- Identidade visual do jogo e do TOMÁS ESTÚDIO preservadas em SVG.
 
-## Abrir no Unity
-Abra a pasta `UnityProject` no Unity Hub usando a versão indicada em `ProjectSettings/ProjectVersion.txt`. A cena inicial é criada automaticamente pelo Editor; também pode executar **PC Master > Generate Main Scene** e pressionar Play.
+## Android
+O workflow **Godot Android APK** baixa Godot 4.3 e os templates correspondentes, instala Java 17 e os componentes Android SDK/NDK exigidos pela versão, importa o projeto, valida os scripts e exporta APK ARM64. Não exige licença Unity nem secrets de licença.
 
-## APK via GitHub Actions
-O workflow empacota o projeto-fonte ZIP. Para habilitar a compilação Android, configure a secret `UNITY_LICENSE` com a licença do Unity e a variável `UNITY_BUILD_ENABLED=true`. Sem a licença Unity, o workflow entrega o ZIP-fonte e não finge que gerou APK.
+Para gerar o APK: GitHub → Actions → Godot Android APK → Run workflow. O APK e o ZIP-fonte aparecem em Artifacts somente quando a validação e a exportação terminarem com sucesso.
 
-## Conteúdo e tamanho
-A base procedural usa geometria e materiais gerados em tempo de execução. O APK não é artificialmente inflado. Para chegar a 50–100 MB com conteúdo real, ainda precisam ser adicionados modelos humanos rigados, modelos detalhados de hardware, texturas e gravações de áudio licenciadas; esses arquivos não estão presentes na pasta de assets atual.
+## Sobre tamanho e conteúdo
+O tamanho do APK depende dos recursos reais incluídos e da compressão da exportação. Não adicionamos arquivos vazios ou dados artificiais para atingir uma meta de megabytes. A versão atual usa geometria procedural e materiais gerados em runtime; ainda não contém um pacote de modelos humanos rigados, texturas PBR externas de alta resolução nem gravações reais de hardware. Esses recursos precisam ser adicionados como assets licenciados antes de prometer um APK de 50–100 MB.
 
-Os arquivos originais de identidade visual `game_icon.svg` e `studio_mark.svg` também são preservados em `UnityProject/Assets/Branding/`.
-
-
-## Compilar o APK Android com GitHub Actions
-
-O workflow `.github/workflows/android-apk.yml` primeiro empacota o projeto Unity e, quando habilitado, compila o APK ARM64.
-
-### Configuração única necessária
-1. No GitHub, abra **Settings → Secrets and variables → Actions → Variables**.
-2. Crie a variável `UNITY_BUILD_ENABLED` com o valor `true`.
-3. Em **Secrets**, crie `UNITY_LICENSE` e cole o conteúdo do arquivo de licença Unity Personal (.ulf) válido para a sua conta. Não publique esse conteúdo em Issues, commits ou mensagens.
-4. Abra **Actions → Unity Android APK → Run workflow** para iniciar a compilação.
-
-A compilação usa Unity `6000.3.0f1`, Android ARM64, IL2CPP e gera `PC-MASTER-SIMULATOR.apk`. O APK só será publicado como artefato se o build terminar sem erros.
+## Pastas
+- `scenes/`: cenas Godot.
+- `scripts/`: lógica de jogo e sistemas.
+- `assets/`: identidade visual e futuros recursos 3D/áudio/textura.
+- `.github/workflows/`: validação e exportação Android.
+- `UnityProject/`: protótipo legado; não é usado pelo build ativo.
