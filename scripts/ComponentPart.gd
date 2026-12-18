@@ -1,6 +1,8 @@
 extends Area3D
 class_name ComponentPart
 
+signal part_toggled(part_id: String, installed_now: bool, part_name: String, socket: String, price_value: int)
+
 @export var part_id := "ram_8"
 @export var display_name := "Memória RAM 8 GB"
 @export var price := 180
@@ -39,4 +41,5 @@ func toggle_install() -> String:
     installed = not installed
     visible = installed
     monitoring = installed
+    part_toggled.emit(part_id, installed, display_name, compatible_socket, price)
     return (display_name + " removida.") if not installed else (display_name + " instalada.")
