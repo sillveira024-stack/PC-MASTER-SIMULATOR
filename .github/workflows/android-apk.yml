@@ -37,7 +37,7 @@ jobs:
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0"
 
       - name: Download Godot 4.3
         run: |
@@ -67,10 +67,18 @@ jobs:
       - name: Import project assets
         run: godot --headless --editor --path . --quit
 
+      - name: Verify Android SDK and ADB
+        run: |
+          adb version
+          adb start-server
+          adb devices
+          test -d "$ANDROID_HOME/build-tools/34.0.0"
+          test -d "$ANDROID_HOME/platforms/android-34"
+
       - name: Export debug APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/PC-MASTER-SIMULATOR-debug.apk
+          godot --headless --verbose --path . --export-debug "Android" build/PC-MASTER-SIMULATOR-debug.apk
 
       - name: Package Godot source ZIP
         run: |
