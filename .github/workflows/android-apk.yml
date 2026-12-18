@@ -30,28 +30,34 @@ jobs:
           gh release download "${GITHUB_REF_NAME}" --pattern '*.zip' --dir .
           test -n "$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
 
-      - name: Extract uploaded project ZIP (if present)
+            - name: Extract uploaded ZIP (full project or assets pack)
         shell: bash
         run: |
           set -euo pipefail
           ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit || true)"
+
           if [ -n "$ZIP_FILE" ]; then
-            echo "ZIP enviado encontrado: $ZIP_FILE"
+            echo "ZIP encontrado: $ZIP_FILE"
             mkdir -p /tmp/project-upload
             unzip -q "$ZIP_FILE" -d /tmp/project-upload
+
             PROJECT_FILE="$(find /tmp/project-upload -type f -name project.godot -print -quit)"
-            if [ -z "$PROJECT_FILE" ]; then
-              echo "::error::O ZIP não contém project.godot. Envie um projeto Godot válido."
+
+            if [ -n "$PROJECT_FILE" ]; then
+              PROJECT_DIR="$(dirname "$PROJECT_FILE")"
+              cp -a "$PROJECT_DIR/." ./
+              echo "Projeto Godot completo extraído."
+            elif [ -d /tmp/project-upload/assets ]; then
+              cp -a /tmp/project-upload/. ./
+              echo "Pacote de modelos, texturas e áudios integrado."
+            else
+              echo "::error::ZIP inválido: não contém projeto Godot nem pasta assets."
               exit 1
             fi
-            PROJECT_DIR="$(dirname "$PROJECT_FILE")"
-            sudo apt-get update
-            sudo apt-get install -y rsync
-            rsync -a --exclude='.git/' --exclude='.github/' --exclude='build/' "$PROJECT_DIR/" ./
-            echo "Projeto extraído de: $PROJECT_DIR"
           else
-            echo "Nenhum ZIP na raiz; usando os arquivos já existentes no repositório."
+            echo "Nenhum ZIP anexado; usando o projeto do repositório."
           fi
+
           test -f project.godot
 
       - name: Install system tools
