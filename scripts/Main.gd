@@ -9,7 +9,6 @@ var ui: CanvasLayer
 var player: CharacterBody3D
 var in_game := false
 var status_label: Label
-var joystick_vector := Vector2.ZERO
 
 func _ready() -> void:
     progress = SaveGame.load_progress()
@@ -90,7 +89,7 @@ func _show_menu() -> void:
 func _show_settings() -> void:
     var dialog := AcceptDialog.new()
     dialog.title = "Configurações"
-    dialog.dialog_text = "Versão inicial otimizada para celulares.\nControles: toque no lado direito para olhar; use o joystick na tela para andar."
+    dialog.dialog_text = "Versão inicial otimizada para celulares.\nControles: toque nos botões direcionais para andar; arraste o lado direito para olhar."
     ui.add_child(dialog)
     dialog.popup_centered()
 
@@ -135,26 +134,32 @@ func _show_game_hud() -> void:
     back.pressed.connect(_return_menu)
     root.add_child(back)
     var hint := Label.new()
-    hint.text = "Arraste o lado direito para olhar • WASD/joystick para andar"
-    hint.position = Vector2(18, 100)
+    hint.text = "Arraste o lado direito para olhar"
+    hint.position = Vector2(18, -18)
     hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
     root.add_child(hint)
     _add_touch_pad(root)
 
+func _make_move_button(label_text: String, action: String) -> Button:
+    var button := Button.new()
+    button.text = label_text
+    button.custom_minimum_size = Vector2(62, 58)
+    button.add_theme_font_size_override("font_size", 24)
+    button.button_down.connect(func(): Input.action_press(action))
+    button.button_up.connect(func(): Input.action_release(action))
+    return button
+
 func _add_touch_pad(root: Control) -> void:
-    var pad := TouchScreenButton.new()
-    pad.position = Vector2(115, -115)
+    var pad := VBoxContainer.new()
+    pad.position = Vector2(22, -205)
     pad.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-    pad.action = "move_forward"
-    pad.visibility_mode = TouchScreenButton.VISIBILITY_ALWAYS
-    # O direcional virtual completo será ampliado na próxima etapa.
-    var label := Label.new()
-    label.text = "▲\n◀  ●  ▶\n▼"
-    label.position = Vector2(28, -155)
-    label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-    label.add_theme_font_size_override("font_size", 28)
-    label.add_theme_color_override("font_color", Color("#a9dfff"))
-    root.add_child(label)
+    pad.add_child(_make_move_button("▲", "move_forward"))
+    var row := HBoxContainer.new()
+    row.add_child(_make_move_button("◀", "move_left"))
+    row.add_child(_make_move_button("▼", "move_back"))
+    row.add_child(_make_move_button("▶", "move_right"))
+    pad.add_child(row)
+    root.add_child(pad)
 
 func _interact() -> void:
     progress["money"] = float(progress.get("money", 750.0)) + 50.0
