@@ -1,28 +1,34 @@
 extends Node3D
 
-var materials := {}
+const PartSceneScript = preload("res://scripts/ComponentPart.gd")
+const CustomerScript = preload("res://scripts/CustomerNPC.gd")
+var materials: Dictionary = {}
 
 func _ready() -> void:
     _make_materials()
     _build_shop()
 
-func _mat(name: String, color: Color, metallic := 0.0) -> StandardMaterial3D:
+func _mat(key: String, color: Color, metallic := 0.0, emission := false) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
     m.albedo_color = color
     m.metallic = metallic
-    m.roughness = 0.72
-    materials[name] = m
+    m.roughness = 0.68
+    if emission:
+        m.emission_enabled = true
+        m.emission = color * 0.55
+    materials[key] = m
     return m
 
 func _make_materials() -> void:
     _mat("floor", Color("#303443"))
     _mat("wall", Color("#171b2b"))
     _mat("black", Color("#080b16"), 0.35)
-    _mat("cyan", Color("#00cfff"), 0.25)
-    _mat("purple", Color("#9b35ff"), 0.2)
+    _mat("cyan", Color("#00cfff"), 0.25, true)
+    _mat("purple", Color("#9b35ff"), 0.2, true)
     _mat("wood", Color("#68452f"))
-    _mat("screen", Color("#0759c9"))
+    _mat("screen", Color("#0759c9"), 0.0, true)
     _mat("white", Color("#c9d2e5"))
+    _mat("glass", Color(0.12, 0.35, 0.55, 0.35), 0.65)
 
 func _box(parent: Node3D, label: String, pos: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
     var mesh := BoxMesh.new()
@@ -38,7 +44,6 @@ func _box(parent: Node3D, label: String, pos: Vector3, size: Vector3, material: 
 func _build_shop() -> void:
     _box(self, "Piso", Vector3(0, -0.12, 0), Vector3(18, 0.24, 16), materials.floor)
     var floor_body := StaticBody3D.new()
-    floor_body.name = "ColisaoPiso"
     var floor_collision := CollisionShape3D.new()
     var floor_shape := BoxShape3D.new()
     floor_shape.size = Vector3(18, 0.24, 16)
@@ -52,16 +57,27 @@ func _build_shop() -> void:
     _box(self, "Parede direita", Vector3(9, 2.1, 0), Vector3(.25, 4.2, 16), materials.wall)
     _box(self, "Teto", Vector3(0, 4.25, 0), Vector3(18, .2, 16), materials.black)
     _box(self, "Balcão", Vector3(0, .62, -1.5), Vector3(5.8, 1.2, 1.1), materials.black)
-    _box(self, "Tampo do balcão", Vector3(0, 1.26, -1.5), Vector3(6, .12, 1.25), materials.white)
+    _box(self, "Tampo balcão", Vector3(0, 1.26, -1.5), Vector3(6, .12, 1.25), materials.white)
+    _box(self, "Painel neon", Vector3(0, 3.35, -7.82), Vector3(6.5, .08, .12), materials.cyan)
+    _box(self, "Sala de testes vidro", Vector3(6.7, 1.55, -3.6), Vector3(.12, 3.1, 5.5), materials.glass)
+
     for i in range(3):
         var x := -5.4 + float(i) * 5.4
         _box(self, "Bancada %d" % (i + 1), Vector3(x, .65, 4.1), Vector3(3.8, 1.3, 1.5), materials.wood)
         _box(self, "Tapete bancada %d" % i, Vector3(x, 1.32, 4.1), Vector3(3.65, .05, 1.35), materials.black)
         _make_pc(Vector3(x, 1.38, 3.85), i)
-    for row in range(2):
-        _box(self, "Prateleira", Vector3(-7.8, 1.0 + row * 1.25, -3.8), Vector3(1.7, .12, 5.2), materials.wood)
+        _make_parts(x)
+
+    for row in range(3):
+        var y := 1.0 + float(row) * 1.0
+        _box(self, "Prateleira estoque %d" % row, Vector3(-7.8, y, -3.8), Vector3(1.7, .12, 5.2), materials.wood)
         for n in range(4):
-            _box(self, "Caixa componente", Vector3(-8.0 + n * .38, 1.28 + row * 1.25, -5.5), Vector3(.28, .42, .5), materials.purple if n % 2 == 0 else materials.cyan)
+            _box(self, "Caixa estoque", Vector3(-8.0 + float(n) * .38, y + .27, -5.5 + float(n % 2) * 1.2), Vector3(.28, .42, .5), materials.purple if n % 2 == 0 else materials.cyan)
+
+    _box(self, "Escritorio", Vector3(6.7, .6, 4.8), Vector3(3.2, 1.2, 1.2), materials.wood)
+    _box(self, "Sala de espera sofa", Vector3(6.8, .45, -6.0), Vector3(3.2, .9, 1.0), materials.purple)
+    _box(self, "Monitor sala teste", Vector3(6.7, 2.2, -3.6), Vector3(1.0, .7, .08), materials.screen)
+
     var env := WorldEnvironment.new()
     var environment := Environment.new()
     environment.background_mode = Environment.BG_COLOR
@@ -73,12 +89,34 @@ func _build_shop() -> void:
     add_child(env)
     var light := DirectionalLight3D.new()
     light.rotation_degrees = Vector3(-55, -25, 0)
-    light.light_energy = 0.8
+    light.light_energy = .8
     light.shadow_enabled = false
     add_child(light)
+    for p in [Vector3(-5, 3.6, 0), Vector3(0, 3.6, 0), Vector3(5, 3.6, 0)]:
+        var lamp := OmniLight3D.new()
+        lamp.position = p
+        lamp.light_color = Color("#8b83ff")
+        lamp.light_energy = .65
+        lamp.omni_range = 6.0
+        lamp.shadow_enabled = false
+        add_child(lamp)
+
+func _make_parts(x: float) -> void:
+    var part := PartSceneScript.new()
+    part.part_id = "ram"
+    part.display_name = "RAM DDR5"
+    part.price = 340
+    part.position = Vector3(x, 1.52, 4.65)
+    add_child(part)
+    var ssd := PartSceneScript.new()
+    ssd.part_id = "storage"
+    ssd.display_name = "SSD NVMe"
+    ssd.price = 420
+    ssd.position = Vector3(x + .65, 1.52, 4.65)
+    add_child(ssd)
 
 func _make_pc(pos: Vector3, index: int) -> void:
-    _box(self, "Gabinete demonstracao %d" % index, pos + Vector3(0, .65, 0), Vector3(.75, 1.25, .7), materials.black)
+    _box(self, "Gabinete demo %d" % index, pos + Vector3(0, .65, 0), Vector3(.75, 1.25, .7), materials.black)
     _box(self, "Janela gabinete", pos + Vector3(0, .68, .356), Vector3(.56, .85, .025), materials.cyan if index % 2 == 0 else materials.purple)
     _box(self, "Monitor", pos + Vector3(0, 1.55, -.55), Vector3(1.15, .72, .08), materials.black)
     _box(self, "Tela monitor", pos + Vector3(0, 1.56, -.495), Vector3(1.02, .59, .018), materials.screen)
