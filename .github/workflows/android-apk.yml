@@ -57,6 +57,9 @@ jobs:
         run: |
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          test -s "$HOME/.android/debug.keystore"
+          # Godot requires the debug keystore to be explicitly assigned in the Android export preset.
+          sed -i "/^package\\/signed=true$/a keystore/debug=\\\"$HOME/.android/debug.keystore\\\"\\nkeystore/debug_user=\\\"androiddebugkey\\\"\\nkeystore/debug_password=\\\"android\\\"" export_presets.cfg
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
