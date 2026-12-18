@@ -66,7 +66,8 @@ func _build_shop() -> void:
         _box(self, "Bancada %d" % (i + 1), Vector3(x, .65, 4.1), Vector3(3.8, 1.3, 1.5), materials.wood)
         _box(self, "Tapete bancada %d" % i, Vector3(x, 1.32, 4.1), Vector3(3.65, .05, 1.35), materials.black)
         _make_pc(Vector3(x, 1.38, 3.85), i)
-        _make_parts(x)
+        if i == 1:
+            _make_parts(x)
 
     for row in range(3):
         var y := 1.0 + float(row) * 1.0
@@ -102,18 +103,23 @@ func _build_shop() -> void:
         add_child(lamp)
 
 func _make_parts(x: float) -> void:
-    var part := PartSceneScript.new()
-    part.part_id = "ram"
-    part.display_name = "RAM DDR5"
-    part.price = 340
-    part.position = Vector3(x, 1.52, 4.65)
-    add_child(part)
-    var ssd := PartSceneScript.new()
-    ssd.part_id = "storage"
-    ssd.display_name = "SSD NVMe"
-    ssd.price = 420
-    ssd.position = Vector3(x + .65, 1.52, 4.65)
-    add_child(ssd)
+    var specs: Array[Dictionary] = [
+        {"id":"ram", "name":"RAM DDR5 16 GB", "price":340, "socket":"DDR5", "offset":Vector2(-1.2, 0.0)},
+        {"id":"storage", "name":"SSD NVMe 1 TB", "price":420, "socket":"M.2", "offset":Vector2(-0.4, 0.0)},
+        {"id":"cpu", "name":"Processador CoreNova 5", "price":850, "socket":"AM5", "offset":Vector2(0.4, 0.0)},
+        {"id":"gpu", "name":"Placa de vídeo Vortex", "price":1450, "socket":"PCIe", "offset":Vector2(1.2, 0.0)},
+        {"id":"motherboard", "name":"Placa-mãe B650", "price":720, "socket":"AM5", "offset":Vector2(-0.65, 0.62)},
+        {"id":"psu", "name":"Fonte ATX 650 W", "price":390, "socket":"ATX", "offset":Vector2(0.65, 0.62)}
+    ]
+    for spec in specs:
+        var part: ComponentPart = PartSceneScript.new()
+        part.part_id = str(spec.id)
+        part.display_name = str(spec.name)
+        part.price = int(spec.price)
+        part.compatible_socket = str(spec.socket)
+        var offset: Vector2 = spec.offset
+        part.position = Vector3(x + offset.x, 1.52, 4.15 + offset.y)
+        add_child(part)
 
 func _make_pc(pos: Vector3, index: int) -> void:
     _box(self, "Gabinete demo %d" % index, pos + Vector3(0, .65, 0), Vector3(.75, 1.25, .7), materials.black)
