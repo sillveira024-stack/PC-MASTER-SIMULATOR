@@ -37,7 +37,7 @@ jobs:
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Download Godot 4.3
         run: |
@@ -55,18 +55,22 @@ jobs:
 
       - name: Configure Godot Android paths and debug key
         run: |
-          mkdir -p "$HOME/.config/godot" "$HOME/.android"
-          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-          test -s "$HOME/.android/debug.keystore"
-          # Godot requires the debug keystore to be explicitly assigned in the Android export preset.
-          sed -i "/^package\\/signed=true$/a keystore/debug=\\\"$HOME/.android/debug.keystore\\\"\\nkeystore/debug_user=\\\"androiddebugkey\\\"\\nkeystore/debug_password=\\\"android\\\"" export_presets.cfg
+          mkdir -p "$HOME/.config/godot" "$HOME/.local/share/godot/keystores"
+          keytool -genkeypair -v -keystore "$HOME/.local/share/godot/keystores/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          test -s "$HOME/.local/share/godot/keystores/debug.keystore"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.local/share/godot/keystores/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
           EOF
-
+          echo "Godot Android SDK: $ANDROID_HOME"
+          echo "Godot Java SDK: $JAVA_HOME"
+          echo "Debug keystore verified."
+          
       - name: Import project assets and validate Android setup
         run: |
           godot --headless --editor --path . --quit --verbose 2>&1 | tee godot-import.log
@@ -83,8 +87,13 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p build
-          godot --headless --verbose --path . --export-debug "Android" build/PC-MASTER-SIMULATOR-debug.apk 2>&1 | tee godot-export.log
+          if ! godot --headless --verbose --path . --export-debug "Android" build/PC-MASTER-SIMULATOR-debug.apk 2>&1 | tee godot-export.log; then
+            echo "---- Godot export diagnostics ----"
+            cat godot-export.log
+            exit 1
+          fi
           test -s build/PC-MASTER-SIMULATOR-debug.apk
+          ls -lh build/PC-MASTER-SIMULATOR-debug.apk
 
       - name: Package Godot source ZIP
         run: |
